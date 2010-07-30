@@ -41,7 +41,7 @@ import javax.annotation.Nullable;
  * @author Kevin Bourrillion
  * @since 2 (imported from Google Collections Library)
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public final class Predicates {
   private Predicates() {}
 
@@ -251,6 +251,7 @@ public final class Predicates {
    * @see Predicates#contains(Pattern)
    * @see Predicates#containsPattern(String)
    */
+  @GwtIncompatible("Only used by other GWT-incompatible code.")
   private static class ContainsPatternPredicate
       implements Predicate<CharSequence>, Serializable {
     final Pattern pattern;

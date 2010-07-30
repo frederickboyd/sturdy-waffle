@@ -89,7 +89,7 @@ import java.util.regex.Pattern;
  * @author Kevin Bourrillion
  * @since 1
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public final class Splitter {
   private final CharMatcher trimmer;
   private final boolean omitEmptyStrings;
