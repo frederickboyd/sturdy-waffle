@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import com.google.common.annotations.Beta;
+import com.google.common.annotations.GwtCompatible;
 import com.google.common.annotations.GwtIncompatible;
 import com.google.common.base.Function;
 
@@ -35,8 +36,10 @@ import java.util.concurrent.TimeUnit;
  * @since 7
  */
 @Beta
+@GwtCompatible(emulated = true)
 public abstract class GenericMapMaker<K0, V0> {
   // Set by MapMaker, but sits in this class to preserve the type relationship
+  @GwtIncompatible("To be supported")
   MapEvictionListener<K0, V0> evictionListener;
 
   // No subclasses but our own
