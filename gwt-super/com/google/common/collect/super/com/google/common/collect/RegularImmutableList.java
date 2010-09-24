@@ -23,7 +23,7 @@ import java.util.List;
  *
  * @author Hayward Chan
  */
-final class RegularImmutableList<E> extends ImmutableList<E> {
+class RegularImmutableList<E> extends ImmutableList<E> {
   RegularImmutableList(List<E> delegate) {
     super(delegate);
   }
