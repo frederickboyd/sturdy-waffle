@@ -22,6 +22,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
 /**
+ * <b>To be deleted. Use the copy in com.google.common.util.concurrent
+ * instead.</b>
+ * 
  * An object with an operational state, plus asynchronous {@link #start()} and
  * {@link #stop()} lifecycle methods to transfer into and out of this state.
  * Example services include webservers, RPC servers and timers. The normal
@@ -69,17 +72,16 @@ public interface Service {
   /**
    * Initiates service startup (if necessary), returning once the service has
    * finished starting. Unlike calling {@code start().get()}, this method throws
-   * no checked exceptions.
+   * no checked exceptions, and it cannot be {@linkplain Thread#interrupt
+   * interrupted}.
    *
-   * @throws InterruptedRuntimeException if the thread was interrupted while
-   *      waiting for the service to finish starting up.
    * @throws RuntimeException if startup failed
    * @return the state of the service when startup finished.
    */
   State startAndWait();
 
   /**
-   * Returns {@code true} if this service is {@link State#RUNNING running}.
+   * Returns {@code true} if this service is {@linkplain State#RUNNING running}.
    */
   boolean isRunning();
 
@@ -89,11 +91,12 @@ public interface Service {
   State state();
 
   /**
-   * If the service is {@link State#STARTING} or {@link State#RUNNING}, this
-   * initiates service shutdown and returns immediately. If this is {@link
-   * State#NEW}, it is {@link State#TERMINATED terminated} without having been
-   * started nor stopped.  If the service has already been stopped, this
-   * method returns immediately without taking action.
+   * If the service is {@linkplain State#STARTING starting} or {@linkplain
+   * State#RUNNING running}, this initiates service shutdown and returns
+   * immediately. If the service is {@linkplain State#NEW new}, it is
+   * {@linkplain State#TERMINATED terminated} without having been started nor
+   * stopped.  If the service has already been stopped, this method returns
+   * immediately without taking action.
    *
    * @return a future for the shutdown result, regardless of whether this call
    *     initiated shutdown. Calling {@link Future#get} will block until the
