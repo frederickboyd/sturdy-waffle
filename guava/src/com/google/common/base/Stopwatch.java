@@ -24,6 +24,8 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static java.util.concurrent.TimeUnit.SECONDS;
 
 import com.google.common.annotations.Beta;
+import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 
 import java.util.concurrent.TimeUnit;
 
@@ -67,6 +69,7 @@ import java.util.concurrent.TimeUnit;
  * @since Guava release 10
  */
 @Beta
+@GwtCompatible(emulated=true)
 public final class Stopwatch {
   private final Ticker ticker;
   private boolean isRunning;
@@ -163,6 +166,7 @@ public final class Stopwatch {
    * Returns a string representation of the current elapsed time; equivalent to
    * {@code toString(4)} (four significant figures).
    */
+  @GwtIncompatible("String.format()")
   @Override public String toString() {
     return toString(4);
   }
@@ -173,6 +177,7 @@ public final class Stopwatch {
    * For example, at the instant when {@code elapsedTime(NANOSECONDS)} would
    * return {1234567}, {@code toString(4)} returns {@code "1.235 ms"}.
    */
+  @GwtIncompatible("String.format()")
   public String toString(int significantDigits) {
     long nanos = elapsedNanos();
 
