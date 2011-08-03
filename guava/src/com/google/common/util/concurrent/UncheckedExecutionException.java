@@ -16,20 +16,26 @@
 
 package com.google.common.util.concurrent;
 
+import com.google.common.annotations.Beta;
+
 /**
- * Unchecked version of {@link java.util.concurrent.ExecutionException}. As with
+ * Unchecked variant of {@link java.util.concurrent.ExecutionException}. As with
  * {@code ExecutionException}, the exception's {@linkplain #getCause() cause}
  * comes from a failed task, possibly run in another thread.
  *
- * <p>{@code UncheckedExecutionException} is intended for users of {@code
- * Future} and similar classes who know that their tasks will never throw a
- * checked exception. They have the option of removing {@code throws
- * ExecutionException} from their signatures, wrapping any exceptions that do
- * occur in an {@code UncheckedExecutionException}.
+ * <p>{@code UncheckedExecutionException} is intended as an alternative to
+ * {@code ExecutionException} when the exception thrown by a task is an
+ * unchecked exception. This allows the client code to continue to distinguish
+ * between checked and unchecked exceptions, even when they come from other
+ * threads.
+ *
+ * <p>When wrapping an {@code Error} from another thread, prefer {@link
+ * ExecutionError}.
  *
  * @author fry@google.com (Charles Fry)
  * @since Guava release 10
  */
+@Beta
 public class UncheckedExecutionException extends RuntimeException {
   /**
    * Creates a new instance with {@code null} as its detail message.
@@ -46,14 +52,14 @@ public class UncheckedExecutionException extends RuntimeException {
   /**
    * Creates a new instance with the given detail message and cause.
    */
-  public UncheckedExecutionException(String message, Throwable cause) {
+  public UncheckedExecutionException(String message, Exception cause) {
     super(message, cause);
   }
 
   /**
    * Creates a new instance with the given cause.
    */
-  public UncheckedExecutionException(Throwable cause) {
+  public UncheckedExecutionException(Exception cause) {
     super(cause);
   }
 
