@@ -32,9 +32,6 @@ import javax.annotation.Nullable;
  * more methods to modify the behavior of the backing cache as desired per the
  * <a href="http://en.wikipedia.org/wiki/Decorator_pattern">decorator pattern</a>.
  *
- * <p>Note that {@link #get}, {@link #getUnchecked}, and {@link #apply} all expose the same
- * underlying functionality, so should probably be overridden as a group.
- *
  * @author Charles Fry
  * @since 10.0
  */
@@ -48,16 +45,6 @@ public abstract class ForwardingCache<K, V> extends ForwardingObject implements 
   protected abstract Cache<K, V> delegate();
 
   @Override
-  public V get(K key) throws ExecutionException {
-    return delegate().get(key);
-  }
-
-  @Override
-  public V getUnchecked(K key) {
-    return delegate().getUnchecked(key);
-  }
-
-  @Override
   @Nullable
   public V getIfPresent(K key) {
     return delegate().getIfPresent(key);
@@ -69,23 +56,8 @@ public abstract class ForwardingCache<K, V> extends ForwardingObject implements 
   }
 
   @Override
-  public ImmutableMap<K, V> getAll(Iterable<? extends K> keys) throws ExecutionException {
-    return delegate().getAll(keys);
-  }
-
-  @Override
   public ImmutableMap<K, V> getAllPresent(Iterable<? extends K> keys) {
     return delegate().getAllPresent(keys);
-  }
-
-  @Override
-  public V apply(K key) {
-    return delegate().apply(key);
-  }
-
-  @Override
-  public void refresh(K key) throws ExecutionException {
-    delegate().refresh(key);
   }
 
   @Override
@@ -126,6 +98,33 @@ public abstract class ForwardingCache<K, V> extends ForwardingObject implements 
   @Override
   public void cleanUp() {
     delegate().cleanUp();
+  }
+
+  // TODO(fry): remove the LoadingCache methods once all users are migrated
+
+  @Override
+  public V get(K key) throws ExecutionException {
+    return delegate().get(key);
+  }
+
+  @Override
+  public V getUnchecked(K key) {
+    return delegate().getUnchecked(key);
+  }
+
+  @Override
+  public ImmutableMap<K, V> getAll(Iterable<? extends K> keys) throws ExecutionException {
+    return delegate().getAll(keys);
+  }
+
+  @Override
+  public V apply(K key) {
+    return delegate().apply(key);
+  }
+
+  @Override
+  public void refresh(K key) throws ExecutionException {
+    delegate().refresh(key);
   }
 
   /**

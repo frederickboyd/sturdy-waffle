@@ -21,6 +21,9 @@ import static org.easymock.EasyMock.expect;
 import static org.easymock.EasyMock.replay;
 import static org.easymock.EasyMock.verify;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+
 import junit.framework.TestCase;
 
 import java.util.concurrent.ExecutionException;
@@ -50,24 +53,19 @@ public class ForwardingCacheTest extends TestCase {
     };
   }
 
-  public void testGet() throws ExecutionException {
-    expect(mock.get("key")).andReturn(Boolean.TRUE);
+  public void testGetIfPresent() throws ExecutionException {
+    expect(mock.getIfPresent("key")).andReturn(Boolean.TRUE);
     replay(mock);
-    assertSame(Boolean.TRUE, forward.get("key"));
+    assertSame(Boolean.TRUE, forward.getIfPresent("key"));
     verify(mock);
   }
 
-  public void testGetUnchecked() {
-    expect(mock.getUnchecked("key")).andReturn(Boolean.TRUE);
+  public void testGetAllPresent() throws ExecutionException {
+    expect(mock.getAllPresent(ImmutableList.of("key")))
+        .andReturn(ImmutableMap.of("key", Boolean.TRUE));
     replay(mock);
-    assertSame(Boolean.TRUE, forward.getUnchecked("key"));
-    verify(mock);
-  }
-
-  public void testApply() {
-    expect(mock.apply("key")).andReturn(Boolean.TRUE);
-    replay(mock);
-    assertSame(Boolean.TRUE, forward.apply("key"));
+    assertEquals(ImmutableMap.of("key", Boolean.TRUE),
+        forward.getAllPresent(ImmutableList.of("key")));
     verify(mock);
   }
 
@@ -78,10 +76,10 @@ public class ForwardingCacheTest extends TestCase {
     verify(mock);
   }
 
-  public void testRefresh() throws ExecutionException {
-    mock.refresh("key");
+  public void testInvalidateAllIterable() {
+    mock.invalidateAll(ImmutableList.of("key"));
     replay(mock);
-    forward.refresh("key");
+    forward.invalidateAll(ImmutableList.of("key"));
     verify(mock);
   }
 
