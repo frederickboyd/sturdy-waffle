@@ -29,7 +29,6 @@ import java.util.Map.Entry;
  * @author Chris Povirk
  */
 public abstract class TestStringSortedMapGenerator extends TestStringMapGenerator {
-  /** Sorts the entries by natural order. */
   @Override
   public Iterable<Entry<String, String>> order(List<Entry<String, String>> insertionOrder) {
     return orderEntriesByKey(insertionOrder);
