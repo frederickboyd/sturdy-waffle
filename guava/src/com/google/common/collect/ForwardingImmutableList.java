@@ -24,6 +24,6 @@ import com.google.common.annotations.GwtCompatible;
  * @author Chris Povirk
  */
 @GwtCompatible(emulated = true)
-abstract class ForwardingImmutableList<E> extends ImmutableList<E> {
+abstract class ForwardingImmutableList<E> {
   private ForwardingImmutableList() {}
 }
