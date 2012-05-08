@@ -16,13 +16,18 @@
 
 package com.google.common.collect;
 
+import java.util.Collections;
+
 /**
  * GWT emulation of {@link EmptyImmutableMap}.  In GWT, it is a thin wrapper
  * around {@link java.util.Collections#emptyMap()}.
  *
  * @author Hayward Chan
  */
-final class EmptyImmutableMap extends ImmutableMap<Object, Object> {
+final class EmptyImmutableMap extends ForwardingImmutableMap<Object, Object> {
+  EmptyImmutableMap() {
+    super(Collections.emptyMap());
+  }
 
   static final EmptyImmutableMap INSTANCE = new EmptyImmutableMap();
 }
