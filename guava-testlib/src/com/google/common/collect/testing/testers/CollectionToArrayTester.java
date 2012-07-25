@@ -20,6 +20,7 @@ import static com.google.common.collect.testing.features.CollectionFeature.KNOWN
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
 import com.google.common.collect.testing.Helpers;
 import com.google.common.collect.testing.WrongType;
@@ -41,7 +42,7 @@ import java.util.List;
  * @author Kevin Bourrillion
  * @author Chris Povirk
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
   public void testToArray_noArgs() {
     Object[] array = collection.toArray();
@@ -194,7 +195,8 @@ public class CollectionToArrayTester<E> extends AbstractCollectionTester<E> {
    * href="http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=6260652">Sun bug
    * 6260652</a> is fixed.
    */
+  @GwtIncompatible("reflection")
   public static Method getToArrayIsPlainObjectArrayMethod() {
-    return Platform.getMethod(CollectionToArrayTester.class, "testToArray_isPlainObjectArray");
+    return Helpers.getMethod(CollectionToArrayTester.class, "testToArray_isPlainObjectArray");
   }
 }

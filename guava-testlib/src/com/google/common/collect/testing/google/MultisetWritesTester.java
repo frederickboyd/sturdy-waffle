@@ -22,8 +22,10 @@ import static com.google.common.collect.testing.features.CollectionSize.ONE;
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.Multiset;
 import com.google.common.collect.Multisets;
+import com.google.common.collect.testing.Helpers;
 import com.google.common.collect.testing.WrongType;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
@@ -38,15 +40,16 @@ import java.util.Iterator;
  *
  * @author Jared Levy
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public class MultisetWritesTester<E> extends AbstractMultisetTester<E> {
   /**
    * Returns the {@link Method} instance for
    * {@link #testEntrySet_iterator()} so that tests of
    * classes with unmodifiable iterators can suppress it.
    */
+  @GwtIncompatible("reflection")
   public static Method getEntrySetIteratorMethod() {
-    return Platform.getMethod(
+    return Helpers.getMethod(
         MultisetWritesTester.class, "testEntrySet_iterator");
   }
 

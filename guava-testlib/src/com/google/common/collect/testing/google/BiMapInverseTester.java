@@ -19,7 +19,9 @@ package com.google.common.collect.testing.google;
 import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.BiMap;
+import com.google.common.collect.testing.Helpers;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.testing.SerializableTester;
 
@@ -36,7 +38,7 @@ import java.util.List;
  * 
  * @author Louis Wasserman
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public class BiMapInverseTester<K, V> extends AbstractBiMapTester<K, V> {
 
   public void testInverseSame() {
@@ -69,12 +71,14 @@ public class BiMapInverseTester<K, V> extends AbstractBiMapTester<K, V> {
    * Returns {@link Method} instances for the tests that assume that the inverse will be the same
    * after serialization.
    */
+  @GwtIncompatible("reflection")
   public static List<Method> getInverseSameAfterSerializingMethods() {
     return Collections.singletonList(getMethod("testInverseSerialization"));
   }
 
+  @GwtIncompatible("reflection")
   private static Method getMethod(String methodName) {
-    return Platform.getMethod(BiMapInverseTester.class, methodName);
+    return Helpers.getMethod(BiMapInverseTester.class, methodName);
   }
 
 }

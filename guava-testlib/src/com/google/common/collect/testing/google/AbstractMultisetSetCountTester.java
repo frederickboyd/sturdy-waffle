@@ -25,8 +25,10 @@ import static com.google.common.collect.testing.features.CollectionSize.SEVERAL;
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.Multiset;
 import com.google.common.collect.Multiset.Entry;
+import com.google.common.collect.testing.Helpers;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 
@@ -45,7 +47,7 @@ import java.util.List;
  *
  * @author Chris Povirk
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public abstract class AbstractMultisetSetCountTester<E>
     extends AbstractMultisetTester<E> {
   /*
@@ -392,6 +394,7 @@ public abstract class AbstractMultisetSetCountTester<E>
    * assume multisets support duplicates so that the test of {@code
    * Multisets.forSet()} can suppress them.
    */
+  @GwtIncompatible("reflection")
   public static List<Method> getSetCountDuplicateInitializingMethods() {
     return Arrays.asList(
         getMethod("testSetCount_threeToThree_removeSupported"),
@@ -399,7 +402,8 @@ public abstract class AbstractMultisetSetCountTester<E>
         getMethod("testSetCount_threeToOne_supported"));
   }
 
+  @GwtIncompatible("reflection")
   private static Method getMethod(String methodName) {
-    return Platform.getMethod(AbstractMultisetSetCountTester.class, methodName);
+    return Helpers.getMethod(AbstractMultisetSetCountTester.class, methodName);
   }
 }

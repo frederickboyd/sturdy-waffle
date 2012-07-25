@@ -23,7 +23,9 @@ import static com.google.common.collect.testing.features.CollectionFeature.SUPPO
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.testing.AbstractCollectionTester;
+import com.google.common.collect.testing.Helpers;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
 
@@ -42,7 +44,7 @@ import java.util.Iterator;
  * @author Kevin Bourrillion
  */
 @SuppressWarnings("unchecked") // too many "unchecked generic array creations"
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
   @CollectionFeature.Require(SUPPORTS_ADD)
   public void testAdd_supportedNotPresent() {
@@ -120,8 +122,9 @@ public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
    * seems more likely that code would depend on that behavior than on the
    * other. Thus, we say the bug is in add(), which fails to support null.
    */
+  @GwtIncompatible("reflection")
   public static Method getAddNullSupportedMethod() {
-    return Platform.getMethod(CollectionAddTester.class, "testAdd_nullSupported");
+    return Helpers.getMethod(CollectionAddTester.class, "testAdd_nullSupported");
   }
 
   /**
@@ -133,7 +136,8 @@ public class CollectionAddTester<E> extends AbstractCollectionTester<E> {
    * href="http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=5045147">Sun
    * bug 5045147</a> is fixed.
    */
+  @GwtIncompatible("reflection")
   public static Method getAddNullUnsupportedMethod() {
-    return Platform.getMethod(CollectionAddTester.class, "testAdd_nullUnsupported");
+    return Helpers.getMethod(CollectionAddTester.class, "testAdd_nullUnsupported");
   }
 }

@@ -16,6 +16,7 @@
 
 package com.google.common.collect.testing.testers;
 
+import static com.google.common.collect.testing.Helpers.getMethod;
 import static com.google.common.collect.testing.features.CollectionFeature.SERIALIZABLE_INCLUDING_VIEWS;
 import static com.google.common.collect.testing.features.CollectionSize.ONE;
 import static com.google.common.collect.testing.features.CollectionSize.ZERO;
@@ -25,6 +26,7 @@ import static com.google.common.collect.testing.features.ListFeature.SUPPORTS_SE
 import static java.util.Collections.emptyList;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.collect.testing.Helpers;
 import com.google.common.collect.testing.features.CollectionFeature;
 import com.google.common.collect.testing.features.CollectionSize;
@@ -47,7 +49,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @author Chris Povirk
  */
 @SuppressWarnings("unchecked") // too many "unchecked generic array creations"
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public class ListSubListTester<E> extends AbstractListTester<E> {
   public void testSubList_startNegative() {
     try {
@@ -327,9 +329,9 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
    * href="http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=6570631">Sun bug
    * 6570631</a> is fixed.
    */
+  @GwtIncompatible("reflection")
   public static Method getSubListOriginalListSetAffectsSubListMethod() {
-    return Platform
-        .getMethod(ListSubListTester.class, "testSubList_originalListSetAffectsSubList");
+    return getMethod(ListSubListTester.class, "testSubList_originalListSetAffectsSubList");
   }
 
   /**
@@ -340,10 +342,9 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
    * href="http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=6570631">Sun bug
    * 6570631</a> is fixed.
    */
-  public static Method
-      getSubListOriginalListSetAffectsSubListLargeListMethod() {
-    return Platform
-        .getMethod(ListSubListTester.class, "testSubList_originalListSetAffectsSubListLargeList");
+  @GwtIncompatible("reflection")
+  public static Method getSubListOriginalListSetAffectsSubListLargeListMethod() {
+    return getMethod(ListSubListTester.class, "testSubList_originalListSetAffectsSubListLargeList");
   }
 
   /**
@@ -354,9 +355,9 @@ public class ListSubListTester<E> extends AbstractListTester<E> {
    * href="http://bugs.sun.com/bugdatabase/view_bug.do?bug_id=6570575">Sun bug
    * 6570575</a> is fixed.
    */
+  @GwtIncompatible("reflection")
   public static Method getSubListSubListRemoveAffectsOriginalLargeListMethod() {
-    return Platform.getMethod(
-        ListSubListTester.class, "testSubList_subListRemoveAffectsOriginalLargeList");
+    return getMethod(ListSubListTester.class, "testSubList_subListRemoveAffectsOriginalLargeList");
   }
 
   /*
