@@ -17,7 +17,10 @@
 package com.google.common.base;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.VisibleForTesting;
+
+import java.util.BitSet;
 
 /**
  * An immutable small version of CharMatcher that uses an efficient hash table implementation, with
@@ -25,7 +28,7 @@ import com.google.common.annotations.VisibleForTesting;
  *
  * @author Christopher Swenson
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 final class SmallCharMatcher extends CharMatcher {
   static final int MAX_SIZE = 63;
   static final int MAX_TABLE_SIZE = 128;
@@ -52,11 +55,11 @@ final class SmallCharMatcher extends CharMatcher {
     return this;
   }
 
+  @GwtIncompatible("java.util.BitSet")
   @VisibleForTesting
-  static char[] buildTable(int modulus, char[] allChars, boolean reprobe) {
+  static char[] buildTable(int modulus, BitSet allChars, boolean reprobe) {
     char[] table = new char[modulus];
-    for (int i = 0; i < allChars.length; i++) {
-      char c = allChars[i];
+    for (int c = allChars.nextSetBit(0); c != -1; c = allChars.nextSetBit(c + 1)) {
       int index = c % modulus;
       if (index < 0) {
         index += modulus;
@@ -68,20 +71,21 @@ final class SmallCharMatcher extends CharMatcher {
           index = (index + 1) % modulus;
         }
       }
-      table[index] = c;
+      table[index] = (char) c;
     }
     return table;
   }
 
-  static CharMatcher from(char[] chars, String description) {
+  @GwtIncompatible("java.util.BitSet")
+  static CharMatcher from(BitSet chars, String description) {
     long filter = 0;
-    int size = chars.length;
+    int size = chars.cardinality();
     boolean containsZero = false;
     boolean reprobe = false;
-    containsZero = chars[0] == 0;
+    containsZero = chars.get(0);
 
     // Compute the filter.
-    for (char c : chars) {
+    for (int c = chars.nextSetBit(0); c != -1; c = chars.nextSetBit(c + 1)) {
       filter |= 1L << c;
     }
     char[] table = null;

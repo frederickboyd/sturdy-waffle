@@ -17,7 +17,10 @@
 package com.google.common.base;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.annotations.VisibleForTesting;
+
+import java.util.BitSet;
 
 /**
  * An immutable version of CharMatcher for medium-sized sets of characters that uses a hash table
@@ -25,7 +28,7 @@ import com.google.common.annotations.VisibleForTesting;
  *
  * @author Christopher Swenson
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 final class MediumCharMatcher extends CharMatcher {
   static final int MAX_SIZE = 1023;
   private final char[] table;
@@ -77,24 +80,25 @@ final class MediumCharMatcher extends CharMatcher {
     return this;
   }
 
-  static CharMatcher from(char[] chars, String description) {
+  @GwtIncompatible("java.util.BitSet")
+  static CharMatcher from(BitSet chars, String description) {
     // Compute the filter.
     long filter = 0;
-    int size = chars.length;
-    boolean containsZero = (chars[0] == 0);
+    int size = chars.cardinality();
+    boolean containsZero = chars.get(0);
     // Compute the filter.
-    for (char c : chars) {
+    for (int c = chars.nextSetBit(0); c != -1; c = chars.nextSetBit(c + 1)) {
       filter |= 1L << c;
     }
     // Compute the hash table.
     char[] table = new char[chooseTableSize(size)];
     int mask = table.length - 1;
-    for (char c : chars) {
+    for (int c = chars.nextSetBit(0); c != -1; c = chars.nextSetBit(c + 1)) {
       int index = c & mask;
       while (true) {
         // Check for empty.
         if (table[index] == 0) {
-          table[index] = c;
+          table[index] = (char) c;
           break;
         }
         // Linear probing.
