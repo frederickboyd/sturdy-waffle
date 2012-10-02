@@ -17,9 +17,12 @@
 package com.google.common.collect;
 
 import static com.google.common.base.Preconditions.checkArgument;
+import static com.google.common.base.Preconditions.checkElementIndex;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.google.common.annotations.Beta;
+import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.base.Objects;
 
 import java.io.Serializable;
@@ -81,6 +84,7 @@ import javax.annotation.Nullable;
  * @since 10.0
  */
 @Beta
+@GwtCompatible(serializable = true, emulated = true)
 public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
 
   /**
@@ -165,6 +169,8 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
     V[][] tmpArray
         = (V[][]) new Object[rowList.size()][columnList.size()];
     array = tmpArray;
+    // Necessary because in GWT the arrays are initialized with "undefined" instead of null.
+    eraseAll();
   }
 
   private static <E> ImmutableMap<E, Integer> index(List<E> list) {
@@ -188,6 +194,8 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
     @SuppressWarnings("unchecked")
     V[][] copy = (V[][]) new Object[rowList.size()][columnList.size()];
     array = copy;
+    // Necessary because in GWT the arrays are initialized with "undefined" instead of null.
+    eraseAll();
     for (int i = 0; i < rowList.size(); i++) {
       System.arraycopy(table.array[i], 0, copy[i], 0, table.array[i].length);
     }
@@ -327,6 +335,9 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
    *     allowed column keys
    */
   public V at(int rowIndex, int columnIndex) {
+    // In GWT array access never throws IndexOutOfBoundsException.
+    checkElementIndex(rowIndex, rowList.size());
+    checkElementIndex(columnIndex, columnList.size());
     return array[rowIndex][columnIndex];
   }
 
@@ -346,6 +357,9 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
    *     allowed column keys
    */
   public V set(int rowIndex, int columnIndex, @Nullable V value) {
+    // In GWT array access never throws IndexOutOfBoundsException.
+    checkElementIndex(rowIndex, rowList.size());
+    checkElementIndex(columnIndex, columnList.size());
     V oldValue = array[rowIndex][columnIndex];
     array[rowIndex][columnIndex] = value;
     return oldValue;
@@ -361,6 +375,7 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
    *
    * @param valueClass class of values stored in the returned array
    */
+  @GwtIncompatible("reflection")
   public V[][] toArray(Class<V> valueClass) {
     // Can change to use varargs in JDK 1.6 if we want
     @SuppressWarnings("unchecked") // TODO: safe?
@@ -437,7 +452,7 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
     Integer rowIndex = rowKeyToIndex.get(rowKey);
     Integer columnIndex = columnKeyToIndex.get(columnKey);
     return (rowIndex == null || columnIndex == null)
-        ? null : array[rowIndex][columnIndex];
+        ? null : at(rowIndex, columnIndex);
   }
 
   /**
@@ -587,7 +602,7 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
             }
             @Override
             public V getValue() {
-              return array[rowIndex][columnIndex];
+              return at(rowIndex, columnIndex);
             }
           };
         }
@@ -605,7 +620,7 @@ public final class ArrayTable<R, C, V> implements Table<R, C, V>, Serializable {
         Integer columnIndex = columnKeyToIndex.get(cell.getColumnKey());
         return rowIndex != null
             && columnIndex != null
-            && Objects.equal(array[rowIndex][columnIndex], cell.getValue());
+            && Objects.equal(at(rowIndex, columnIndex), cell.getValue());
       }
       return false;
     }
