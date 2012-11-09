@@ -18,6 +18,8 @@ package com.google.common.io;
 
 import com.google.common.testing.AbstractPackageSanityTests;
 
+import java.lang.reflect.Method;
+
 /**
  * Basic sanity tests for the entire package.
  *
@@ -29,5 +31,6 @@ public class PackageSanityTests extends AbstractPackageSanityTests {
     setDefault(BaseEncoding.class, BaseEncoding.base64());
     setDefault(int.class, 32);
     setDefault(String.class, "abcd");
+    setDefault(Method.class, AbstractPackageSanityTests.class.getDeclaredMethods()[0]);
   }
 }

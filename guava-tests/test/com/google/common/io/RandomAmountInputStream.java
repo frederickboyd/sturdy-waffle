@@ -23,14 +23,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Random;
 
-import javax.annotation.Nullable;
-
 /** Returns a random portion of the requested bytes on each call. */
 class RandomAmountInputStream extends FilterInputStream {
   private final Random random;
 
-  public RandomAmountInputStream(@Nullable InputStream in, Random random) {
-    super(in);
+  public RandomAmountInputStream(InputStream in, Random random) {
+    super(checkNotNull(in));
     this.random = checkNotNull(random);
   }
 
