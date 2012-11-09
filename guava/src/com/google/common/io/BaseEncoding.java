@@ -17,18 +17,32 @@ package com.google.common.io;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkPositionIndexes;
+import static com.google.common.io.GwtWorkarounds.asCharInput;
+import static com.google.common.io.GwtWorkarounds.asCharOutput;
+import static com.google.common.io.GwtWorkarounds.asInputStream;
+import static com.google.common.io.GwtWorkarounds.asOutputStream;
+import static com.google.common.io.GwtWorkarounds.stringBuilderOutput;
 import static com.google.common.math.IntMath.divide;
 import static com.google.common.math.IntMath.log2;
 import static java.math.RoundingMode.CEILING;
+import static java.math.RoundingMode.FLOOR;
 import static java.math.RoundingMode.UNNECESSARY;
 
 import com.google.common.annotations.Beta;
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.base.Ascii;
 import com.google.common.base.CharMatcher;
-import com.google.common.base.Joiner;
-import com.google.common.base.Splitter;
+import com.google.common.io.GwtWorkarounds.ByteInput;
+import com.google.common.io.GwtWorkarounds.ByteOutput;
+import com.google.common.io.GwtWorkarounds.CharInput;
+import com.google.common.io.GwtWorkarounds.CharOutput;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.Reader;
+import java.io.Writer;
 import java.util.Arrays;
 
 import javax.annotation.CheckReturnValue;
@@ -45,7 +59,7 @@ import javax.annotation.Nullable;
  * @since 14.0
  */
 @Beta
-@GwtCompatible
+@GwtCompatible(emulated = true)
 public abstract class BaseEncoding {
   BaseEncoding() {}
 
@@ -53,16 +67,66 @@ public abstract class BaseEncoding {
    * Encodes the specified byte array, and returns the encoded {@code String}.
    */
   public String encode(byte[] bytes) {
-    return encode(bytes, 0, bytes.length);
+    return encode(checkNotNull(bytes), 0, bytes.length);
   }
 
   /**
    * Encodes the specified range of the specified byte array, and returns the encoded
    * {@code String}.
    */
-  public abstract String encode(byte[] bytes, int off, int len);
+  public final String encode(byte[] bytes, int off, int len) {
+    checkNotNull(bytes);
+    checkPositionIndexes(off, off + len, bytes.length);
+    CharOutput result = stringBuilderOutput(maxEncodedSize(len));
+    ByteOutput byteOutput = encodingStream(result);
+    try {
+      for (int i = 0; i < len; i++) {
+        byteOutput.write(bytes[off + i]);
+      }
+      byteOutput.close();
+    } catch (IOException impossible) {
+      throw new AssertionError("impossible");
+    }
+    return result.toString();
+  }
+
+  /**
+   * Returns an {@code OutputStream} that encodes bytes using this encoding into the specified
+   * {@code Writer}.  When the returned {@code OutputStream} is closed, so is the backing
+   * {@code Writer}.
+   */
+  @GwtIncompatible("Writer,OutputStream")
+  public final OutputStream encodingStream(Writer writer) {
+    return asOutputStream(encodingStream(asCharOutput(writer)));
+  }
+
+  /**
+   * Returns an {@code OutputSupplier} that supplies streams that encode bytes using this encoding
+   * into writers from the specified {@code OutputSupplier}.
+   */
+  @GwtIncompatible("Writer,OutputStream")
+  public final OutputSupplier<OutputStream> encodingStream(
+      final OutputSupplier<Writer> writerSupplier) {
+    checkNotNull(writerSupplier);
+    return new OutputSupplier<OutputStream>() {
+      @Override
+      public OutputStream getOutput() throws IOException {
+        return encodingStream(writerSupplier.getOutput());
+      }
+    };
+  }
 
   // TODO(user): document the extent of leniency, probably after adding ignore(CharMatcher)
+
+  private static byte[] extract(byte[] result, int length) {
+    if (length == result.length) {
+      return result;
+    } else {
+      byte[] trunc = new byte[length];
+      System.arraycopy(result, 0, trunc, 0, length);
+      return trunc;
+    }
+  }
 
   /**
    * Decodes the specified character sequence, and returns the resulting {@code byte[]}.
@@ -71,7 +135,55 @@ public abstract class BaseEncoding {
    * @throws IllegalArgumentException if the input is not a valid encoded string according to this
    *         encoding.
    */
-  public abstract byte[] decode(CharSequence chars);
+  public final byte[] decode(CharSequence chars) {
+    ByteInput decodedInput = decodingStream(asCharInput(chars));
+    byte[] tmp = new byte[maxDecodedSize(chars.length())];
+    int index = 0;
+    try {
+      for (int i = decodedInput.read(); i != -1; i = decodedInput.read()) {
+        tmp[index++] = (byte) i;
+      }
+    } catch (IOException badInput) {
+      throw new IllegalArgumentException(badInput);
+    }
+    return extract(tmp, index);
+  }
+
+  /**
+   * Returns an {@code InputStream} that decodes base-encoded input from the specified
+   * {@code Reader}.
+   */
+  @GwtIncompatible("Reader,InputStream")
+  public final InputStream decodingStream(Reader reader) {
+    return asInputStream(decodingStream(asCharInput(reader)));
+  }
+
+  /**
+   * Returns an {@code InputSupplier} that supplies input streams that decode base-encoded input
+   * from readers from the specified supplier.
+   */
+  @GwtIncompatible("Reader,InputStream")
+  public InputSupplier<InputStream> decodingStream(final InputSupplier<Reader> readerSupplier) {
+    checkNotNull(readerSupplier);
+    return new InputSupplier<InputStream>() {
+      @Override
+      public InputStream getInput() throws IOException {
+        return decodingStream(readerSupplier.getInput());
+      }
+    };
+  }
+
+  // Implementations for encoding/decoding
+
+  abstract int maxEncodedSize(int bytes);
+
+  abstract ByteOutput encodingStream(CharOutput charOutput);
+
+  abstract int maxDecodedSize(int chars);
+
+  abstract ByteInput decodingStream(CharInput charInput);
+
+  // Modified encoding generators
 
   /**
    * Returns an encoding that behaves equivalently to this encoding, but omits any padding
@@ -280,94 +392,111 @@ public abstract class BaseEncoding {
     }
 
     @Override
-    public String encode(byte[] bytes, int off, int len) {
-      checkNotNull(bytes);
-      checkPositionIndexes(off, off + len, bytes.length);
-
-      int outputLength = charsPerChunk * divide(len, bytesPerChunk, CEILING);
-      StringBuilder builder = new StringBuilder(outputLength);
-
-      int bitBuffer = 0;
-      int bitBufferLength = 0;
-      for (int i = off; i < off + len; i++) {
-        bitBuffer <<= 8;
-        bitBuffer |= bytes[i] & 0xFF;
-        bitBufferLength += 8;
-        while (bitBufferLength >= bitsPerChar) {
-          int charIndex = (bitBuffer >>> (bitBufferLength - bitsPerChar)) & alphabetMask;
-          builder.append(alphabet.charAt(charIndex));
-          bitBufferLength -= bitsPerChar;
-        }
-      }
-
-      if (bitBufferLength > 0) {
-        int charIndex = (bitBuffer << (bitsPerChar - bitBufferLength)) & alphabetMask;
-        builder.append(alphabet.charAt(charIndex));
-        if (paddingChar != null) {
-          while (builder.length() % charsPerChunk != 0) {
-            builder.append(paddingChar.charValue());
-          }
-        }
-      }
-
-      return builder.toString();
+    int maxEncodedSize(int bytes) {
+      return charsPerChunk * divide(bytes, bytesPerChunk, CEILING);
     }
 
     @Override
-    public byte[] decode(CharSequence chars) {
-      checkNotNull(chars);
+    ByteOutput encodingStream(final CharOutput out) {
+      checkNotNull(out);
+      return new ByteOutput() {
+        int bitBuffer = 0;
+        int bitBufferLength = 0;
+        int writtenChars = 0;
 
-      int expectedOutputLength = bytesPerChunk * divide(chars.length(), charsPerChunk, CEILING);
-      byte[] output = new byte[expectedOutputLength];
-      int outputPosition = 0;
-
-      int bitBuffer = 0;
-      int bitBufferLength = 0;
-
-      CharMatcher paddingMatcher = paddingMatcher();
-
-      boolean hitPadding = false;
-      for (int i = 0; i < chars.length(); i++) {
-        char c = chars.charAt(i);
-        if (paddingMatcher.matches(c)) {
-          if (!hitPadding && (i <= 0 || !validPadding[i % charsPerChunk])) {
-            throw new IllegalArgumentException("Padding cannot start at index " + i);
-          }
-          hitPadding = true;
-        } else if (hitPadding) {
-          throw new IllegalArgumentException(
-              "Expected padding character but found '" + c + "' at index " + i);
-        } else if (!CharMatcher.ASCII.matches(c) || decodabet[c] == -1) {
-          throw new IllegalArgumentException("Unrecognized character: " + c);
-        } else {
-          bitBuffer <<= bitsPerChar;
-          bitBuffer |= decodabet[c] & alphabetMask;
-          bitBufferLength += bitsPerChar;
-
-          if (bitBufferLength >= 8) {
-            output[outputPosition++] = (byte) (bitBuffer >> (bitBufferLength - 8));
-            bitBufferLength -= 8;
+        @Override
+        public void write(byte b) throws IOException {
+          bitBuffer <<= 8;
+          bitBuffer |= b & 0xFF;
+          bitBufferLength += 8;
+          while (bitBufferLength >= bitsPerChar) {
+            int charIndex = (bitBuffer >> (bitBufferLength - bitsPerChar)) & alphabetMask;
+            out.write(alphabet.charAt(charIndex));
+            writtenChars++;
+            bitBufferLength -= bitsPerChar;
           }
         }
-      }
 
-      int charsOverChunk = chars.length() % charsPerChunk;
-      if (!hitPadding && !validPadding[charsOverChunk]) {
-        throw new IllegalArgumentException("Bad trailing characters \""
-            + chars.subSequence(chars.length() - charsOverChunk, chars.length()) + "\"");
-      }
+        @Override
+        public void flush() throws IOException {
+          out.flush();
+        }
 
-      return extract(output, outputPosition);
+        @Override
+        public void close() throws IOException {
+          if (bitBufferLength > 0) {
+            int charIndex = (bitBuffer << (bitsPerChar - bitBufferLength)) & alphabetMask;
+            out.write(alphabet.charAt(charIndex));
+            writtenChars++;
+            if (paddingChar != null) {
+              while (writtenChars % charsPerChunk != 0) {
+                out.write(paddingChar.charValue());
+                writtenChars++;
+              }
+            }
+          }
+          out.close();
+        }
+      };
     }
 
-    private static byte[] extract(byte[] result, int length) {
-      if (length == result.length) {
-        return result;
-      } else {
-        byte[] trunc = new byte[length];
-        System.arraycopy(result, 0, trunc, 0, length);
-        return trunc;
-      }
+    @Override
+    int maxDecodedSize(int chars) {
+      return bytesPerChunk * divide(chars, charsPerChunk, CEILING);
+    }
+
+    @Override
+    ByteInput decodingStream(final CharInput reader) {
+      checkNotNull(reader);
+      return new ByteInput() {
+        int bitBuffer = 0;
+        int bitBufferLength = 0;
+        int readChars = 0;
+        boolean hitPadding = false;
+        final CharMatcher paddingMatcher = paddingMatcher();
+
+        @Override
+        public int read() throws IOException {
+          while (true) {
+            int readChar = reader.read();
+            if (readChar == -1) {
+              int charsOverChunk = readChars % charsPerChunk;
+              if (!hitPadding && !validPadding[charsOverChunk]) {
+                throw new IOException("Invalid input length " + readChars);
+              }
+              return -1;
+            }
+            readChars++;
+            char ch = (char) readChar;
+            if (paddingMatcher.matches(ch)) {
+              if (!hitPadding
+                  && (readChars == 0 || !validPadding[(readChars - 1) % charsPerChunk])) {
+                throw new IOException("Padding cannot start at index " + readChars);
+              }
+              hitPadding = true;
+            } else if (hitPadding) {
+              throw new IOException(
+                  "Expected padding character but found '" + ch + "' at index " + readChars);
+            } else if (!CharMatcher.ASCII.matches(ch) || decodabet[ch] == -1) {
+              throw new IOException("Unrecognized character: " + ch);
+            } else {
+              bitBuffer <<= bitsPerChar;
+              bitBuffer |= decodabet[ch] & alphabetMask;
+              bitBufferLength += bitsPerChar;
+
+              if (bitBufferLength >= 8) {
+                bitBufferLength -= 8;
+                return (bitBuffer >> bitBufferLength) & 0xFF;
+              }
+            }
+          }
+        }
+
+        @Override
+        public void close() throws IOException {
+          reader.close();
+        }
+      };
     }
 
     @Override
@@ -427,6 +556,58 @@ public abstract class BaseEncoding {
     }
   }
 
+  static CharInput ignoringInput(final CharInput delegate, final CharMatcher toIgnore) {
+    checkNotNull(delegate);
+    checkNotNull(toIgnore);
+    return new CharInput() {
+      @Override
+      public int read() throws IOException {
+        int readChar;
+        do {
+          readChar = delegate.read();
+        } while (readChar != -1 && toIgnore.matches((char) readChar));
+        return readChar;
+      }
+
+      @Override
+      public void close() throws IOException {
+        delegate.close();
+      }
+    };
+  }
+
+  static CharOutput separatingOutput(
+      final CharOutput delegate, final String separator, final int afterEveryChars) {
+    checkNotNull(delegate);
+    checkNotNull(separator);
+    checkArgument(afterEveryChars > 0);
+    return new CharOutput() {
+      int charsUntilSeparator = afterEveryChars;
+
+      @Override
+      public void write(char c) throws IOException {
+        if (charsUntilSeparator == 0) {
+          for (int i = 0; i < separator.length(); i++) {
+            delegate.write(separator.charAt(i));
+          }
+          charsUntilSeparator = afterEveryChars;
+        }
+        delegate.write(c);
+        charsUntilSeparator--;
+      }
+
+      @Override
+      public void flush() throws IOException {
+        delegate.flush();
+      }
+
+      @Override
+      public void close() throws IOException {
+        delegate.close();
+      }
+    };
+  }
+
   static final class SeparatedBaseEncoding extends BaseEncoding {
     private final BaseEncoding delegate;
     private final String separator;
@@ -443,15 +624,25 @@ public abstract class BaseEncoding {
     }
 
     @Override
-    public String encode(byte[] bytes, int off, int len) {
-      // TODO(user): delegate to the streaming implementation when we add it
-      String unseparated = delegate.encode(bytes, off, len);
-      return Joiner.on(separator).join(Splitter.fixedLength(afterEveryChars).split(unseparated));
+    int maxEncodedSize(int bytes) {
+      int unseparatedSize = delegate.maxEncodedSize(bytes);
+      return unseparatedSize + separator.length()
+          * divide(Math.max(0, unseparatedSize - 1), afterEveryChars, FLOOR);
     }
 
     @Override
-    public byte[] decode(CharSequence chars) {
-      return delegate.decode(separatorChars.removeFrom(chars));
+    ByteOutput encodingStream(final CharOutput output) {
+      return delegate.encodingStream(separatingOutput(output, separator, afterEveryChars));
+    }
+
+    @Override
+    int maxDecodedSize(int chars) {
+      return delegate.maxDecodedSize(chars);
+    }
+
+    @Override
+    ByteInput decodingStream(final CharInput input) {
+      return delegate.decodingStream(ignoringInput(input, separatorChars));
     }
 
     @Override
