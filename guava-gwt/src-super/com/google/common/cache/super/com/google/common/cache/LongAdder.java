@@ -21,7 +21,7 @@ package com.google.common.cache;
  *
  * @author Charles Fry
  */
-class LongAdder {
+class LongAdder implements LongAddable {
 
   private long value;
 
