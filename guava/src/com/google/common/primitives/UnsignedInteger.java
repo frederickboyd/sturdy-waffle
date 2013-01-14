@@ -186,6 +186,7 @@ public final class UnsignedInteger extends Number implements Comparable<Unsigned
    */
   @Deprecated
   @Beta
+  @GwtIncompatible("Does not truncate correctly")
   public UnsignedInteger multiply(UnsignedInteger val) {
     return times(val);
   }
