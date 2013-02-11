@@ -19,6 +19,7 @@ package com.google.common.collect;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 import com.google.common.primitives.Ints;
 
 import java.io.Serializable;
@@ -47,7 +48,7 @@ import javax.annotation.Nullable;
  * @author Louis Wasserman
  * @since 2.0 (imported from Google Collections Library)
  */
-@GwtCompatible(serializable = true)
+@GwtCompatible(serializable = true, emulated = true)
 @SuppressWarnings("serial") // we're overriding default serialization
 // TODO(user): write an efficient asList() implementation
 public abstract class ImmutableMultiset<E> extends ImmutableCollection<E>
@@ -311,6 +312,16 @@ public abstract class ImmutableMultiset<E> extends ImmutableCollection<E>
     throw new UnsupportedOperationException();
   }
 
+  @GwtIncompatible("not present in emulated superclass")
+  @Override
+  int copyIntoArray(Object[] dst, int offset) {
+    for (Multiset.Entry<E> entry : entrySet()) {
+      Arrays.fill(dst, offset, offset + entry.getCount(), entry.getElement());
+      offset += entry.getCount();
+    }
+    return offset;
+  }
+
   @Override public boolean equals(@Nullable Object object) {
     if (object == this) {
       return true;
@@ -365,38 +376,6 @@ public abstract class ImmutableMultiset<E> extends ImmutableCollection<E>
         return count == entry.getCount();
       }
       return false;
-    }
-
-    /*
-     * TODO(hhchan): Revert once we have a separate, manual emulation of this
-     * class.
-     */
-    @Override
-    public Object[] toArray() {
-      Object[] newArray = new Object[size()];
-      return toArray(newArray);
-    }
-
-    /*
-     * TODO(hhchan): Revert once we have a separate, manual emulation of this
-     * class.
-     */
-    @Override
-    public <T> T[] toArray(T[] other) {
-      int size = size();
-      if (other.length < size) {
-        other = ObjectArrays.newArray(other, size);
-      } else if (other.length > size) {
-        other[size] = null;
-      }
-
-      // Writes will produce ArrayStoreException when the toArray() doc requires
-      Object[] otherAsObjectArray = other;
-      int index = 0;
-      for (Entry<?> element : this) {
-        otherAsObjectArray[index++] = element;
-      }
-      return other;
     }
 
     @Override

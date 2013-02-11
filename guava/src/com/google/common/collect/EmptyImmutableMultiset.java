@@ -17,6 +17,7 @@
 package com.google.common.collect;
 
 import com.google.common.annotations.GwtCompatible;
+import com.google.common.annotations.GwtIncompatible;
 
 import java.util.Collection;
 
@@ -28,7 +29,7 @@ import javax.annotation.Nullable;
  * @author Jared Levy
  * @author Louis Wasserman
  */
-@GwtCompatible(serializable = true)
+@GwtCompatible(serializable = true, emulated = true)
 final class EmptyImmutableMultiset extends ImmutableMultiset<Object> {
   static final EmptyImmutableMultiset INSTANCE = new EmptyImmutableMultiset();
 
@@ -91,14 +92,10 @@ final class EmptyImmutableMultiset extends ImmutableMultiset<Object> {
     return false;
   }
 
+  @GwtIncompatible("not present in emulated superclass")
   @Override
-  public Object[] toArray() {
-    return ObjectArrays.EMPTY_ARRAY;
-  }
-
-  @Override
-  public <T> T[] toArray(T[] other) {
-    return asList().toArray(other);
+  int copyIntoArray(Object[] dst, int offset) {
+    return offset;
   }
 
   @Override
