@@ -69,9 +69,30 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   public void testGetAbsentKey() {
     assertGet(sampleKeys().e4);
   }
+  
+  @CollectionSize.Require(SEVERAL)
+  @MapFeature.Require(SUPPORTS_REMOVE)
+  public void testPropagatesRemoveToMultimap() {
+    resetContainer(
+        Helpers.mapEntry(sampleKeys().e0, sampleValues().e0),
+        Helpers.mapEntry(sampleKeys().e0, sampleValues().e3),
+        Helpers.mapEntry(sampleKeys().e0, sampleValues().e2));
+    Collection<V> result = multimap().get(sampleKeys().e0);
+    assertTrue(result.remove(sampleValues().e0));
+    assertFalse(multimap().containsEntry(sampleKeys().e0, sampleValues().e0));
+    assertEquals(2, multimap().size());
+  }
+
+  @CollectionSize.Require(absent = ZERO)
+  @MapFeature.Require(SUPPORTS_REMOVE)
+  public void testPropagatesRemoveLastElementToMultimap() {
+    Collection<V> result = multimap().get(sampleKeys().e0);
+    assertTrue(result.remove(sampleValues().e0));
+    assertGet(sampleKeys().e0);
+  }  
 
   @MapFeature.Require(SUPPORTS_PUT)
-  public void testGetPropagatesAdd() {
+  public void testPropagatesAddToMultimap() {
     Collection<V> result = multimap().get(sampleKeys().e0);
     assertTrue(result.add(sampleValues().e3));
     assertTrue(multimap().containsKey(sampleKeys().e0));
@@ -80,7 +101,7 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   }
 
   @MapFeature.Require(SUPPORTS_PUT)
-  public void testGetPropagatesAddAll() {
+  public void testPropagatesAddAllToMultimap() {
     Collection<V> result = multimap().get(sampleKeys().e0);
     assertTrue(result.addAll(Collections.singletonList(sampleValues().e3)));
     assertTrue(multimap().containsKey(sampleKeys().e0));
@@ -89,18 +110,8 @@ public class MultimapGetTester<K, V> extends AbstractMultimapTester<K, V, Multim
   }
 
   @CollectionSize.Require(absent = ZERO)
-  @MapFeature.Require(SUPPORTS_REMOVE)
-  public void testGetPropagatesRemove() {
-    Collection<V> result = multimap().get(sampleKeys().e0);
-    assertTrue(result.remove(sampleValues().e0));
-    assertFalse(multimap().containsKey(sampleKeys().e0));
-    assertTrue(result.isEmpty());
-    assertTrue(multimap().get(sampleKeys().e0).isEmpty());
-  }
-
-  @CollectionSize.Require(absent = ZERO)
   @MapFeature.Require({ SUPPORTS_REMOVE, SUPPORTS_PUT })
-  public void testGetRemoveThenAddPropagates() {
+  public void testPropagatesRemoveLastThenAddToMultimap() {
     int oldSize = getNumElements();
 
     K k0 = sampleKeys().e0;
