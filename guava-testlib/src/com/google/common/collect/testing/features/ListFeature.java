@@ -47,7 +47,7 @@ public enum ListFeature implements Feature<List> {
 
   /** Features supported by lists where only removal is allowed. */
   REMOVE_OPERATIONS(
-      CollectionFeature.SUPPORTS_REMOVE,
+      CollectionFeature.REMOVE_OPERATIONS,
       SUPPORTS_REMOVE_WITH_INDEX
   );
 
