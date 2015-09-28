@@ -17,6 +17,8 @@
 package com.google.common.util.concurrent;
 
 import static com.google.common.base.Preconditions.checkState;
+import static com.google.common.collect.Lists.newArrayListWithCapacity;
+import static java.util.Collections.unmodifiableList;
 
 import com.google.common.annotations.GwtCompatible;
 import com.google.common.base.Optional;
@@ -32,7 +34,7 @@ import javax.annotation.Nullable;
 /**
  * Aggregate future that collects (stores) results of each future.
  */
-@GwtCompatible
+@GwtCompatible(emulated = true)
 abstract class CollectionFuture<V, C> extends AggregateFuture<V, C> {
 
   @WeakOuter
@@ -56,7 +58,7 @@ abstract class CollectionFuture<V, C> extends AggregateFuture<V, C> {
     @Override
     final void collectOneValue(boolean allMustSucceed, int index, @Nullable V returnValue) {
       List<Optional<V>> localValues = values;
-  
+
       if (localValues != null) {
         localValues.set(index, Optional.fromNullable(returnValue));
       } else {
@@ -68,7 +70,7 @@ abstract class CollectionFuture<V, C> extends AggregateFuture<V, C> {
             "Future was done before all dependencies completed");
       }
     }
-  
+
     @Override
     final void handleAllCompleted() {
       List<Optional<V>> localValues = values;
@@ -86,5 +88,31 @@ abstract class CollectionFuture<V, C> extends AggregateFuture<V, C> {
     }
 
     abstract C combine(List<Optional<V>> values);
+  }
+
+  /** Used for {@link Futures#allAsList} and {@link Futures#successfulAsList}. */
+  static final class ListFuture<V> extends CollectionFuture<V, List<V>> {
+    ListFuture(
+        ImmutableCollection<? extends ListenableFuture<? extends V>> futures,
+        boolean allMustSucceed) {
+      init(new ListFutureRunningState(futures, allMustSucceed));
+    }
+
+    private final class ListFutureRunningState extends CollectionFutureRunningState {
+      ListFutureRunningState(
+          ImmutableCollection<? extends ListenableFuture<? extends V>> futures,
+          boolean allMustSucceed) {
+        super(futures, allMustSucceed);
+      }
+
+      @Override
+      public List<V> combine(List<Optional<V>> values) {
+        List<V> result = newArrayListWithCapacity(values.size());
+        for (Optional<V> element : values) {
+          result.add(element != null ? element.orNull() : null);
+        }
+        return unmodifiableList(result);
+      }
+    }
   }
 }
