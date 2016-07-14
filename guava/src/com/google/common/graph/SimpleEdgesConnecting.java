@@ -21,27 +21,26 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterators;
 import com.google.common.collect.UnmodifiableIterator;
-
 import java.util.AbstractSet;
 import java.util.Map;
-
 import javax.annotation.Nullable;
 
 /**
  * A class to represent the set of edges connecting an (implicit) origin node to a target node.
  *
- * <p>The {@link #nodeToEdgeMap} means this class only works on networks without parallel edges.
+ * <p>The {@link #nodeToOutEdge} map means this class only works on networks without parallel edges.
+ * See {@link MultiEdgesConnecting} for a class that works with parallel edges.
  *
  * @author James Sexton
  * @param <E> Edge parameter type
  */
 final class SimpleEdgesConnecting<E> extends AbstractSet<E> {
 
-  private final Map<?, E> nodeToEdgeMap;
+  private final Map<?, E> nodeToOutEdge;
   private final Object targetNode;
 
   SimpleEdgesConnecting(Map<?, E> nodeToEdgeMap, Object targetNode) {
-    this.nodeToEdgeMap = checkNotNull(nodeToEdgeMap);
+    this.nodeToOutEdge = checkNotNull(nodeToEdgeMap);
     this.targetNode = checkNotNull(targetNode);
   }
 
@@ -59,12 +58,12 @@ final class SimpleEdgesConnecting<E> extends AbstractSet<E> {
   }
 
   @Override
-  public boolean contains(@Nullable Object obj) {
+  public boolean contains(@Nullable Object edge) {
     E connectingEdge = getConnectingEdge();
-    return (connectingEdge != null && connectingEdge.equals(obj));
+    return (connectingEdge != null && connectingEdge.equals(edge));
   }
 
   @Nullable private E getConnectingEdge() {
-    return nodeToEdgeMap.get(targetNode);
+    return nodeToOutEdge.get(targetNode);
   }
 }
