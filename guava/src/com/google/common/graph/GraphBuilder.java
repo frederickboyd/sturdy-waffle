@@ -27,7 +27,6 @@ import com.google.common.base.Optional;
  *
  * <p>A graph built by this class will have the following properties by default:
  * <ul>
- * <li>does not allow parallel edges
  * <li>allows self-loops
  * <li>orders {@code nodes()} in the order in which the elements were added
  * </ul>
@@ -37,11 +36,7 @@ import com.google.common.base.Optional;
  * @since 20.0
  */
 @Beta
-public final class GraphBuilder<N> {
-  final boolean directed;
-  boolean allowsSelfLoops = true;
-  ElementOrder<N> nodeOrder = ElementOrder.insertion();
-  Optional<Integer> expectedNodeCount = Optional.absent();
+public final class GraphBuilder<N> extends AbstractGraphBuilder<N> {
 
   /**
    * Creates a new instance with the specified edge directionality.
@@ -50,7 +45,7 @@ public final class GraphBuilder<N> {
    *      if false, creates an instance for graphs whose edges are each undirected.
    */
   private GraphBuilder(boolean directed) {
-    this.directed = directed;
+    super(directed);
   }
 
   /**

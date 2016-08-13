@@ -19,9 +19,9 @@ package com.google.common.graph;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 import com.google.common.annotations.Beta;
+import com.google.common.base.Functions;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.graph.DirectedGraphConnections.Adjacency;
-import java.util.Set;
+import com.google.common.collect.Maps;
 
 /**
  * A {@link Graph} whose relationships are constant. Instances of this class may be obtained
@@ -34,7 +34,8 @@ import java.util.Set;
  * @since 20.0
  */
 @Beta
-public final class ImmutableGraph<N> extends AbstractConfigurableGraph<N> {
+public final class ImmutableGraph<N> extends AbstractConfigurableGraph<N, Object> {
+  private static final Object DUMMY_EDGE_VALUE = new Object();
 
   private ImmutableGraph(Graph<N> graph) {
     super(GraphBuilder.from(graph), getNodeConnections(graph), graph.edges().size());
@@ -60,44 +61,24 @@ public final class ImmutableGraph<N> extends AbstractConfigurableGraph<N> {
     return checkNotNull(graph);
   }
 
-  private static <N> ImmutableMap<N, GraphConnections<N>> getNodeConnections(Graph<N> graph) {
-    // ImmutableMap.Builder maintains the order of the elements as inserted, so the map will
-    // have whatever ordering the graph's nodes do, so ImmutableSortedMap is unnecessary even if the
+  private static <N> ImmutableMap<N, GraphConnections<N, Object>> getNodeConnections(
+      Graph<N> graph) {
+    // ImmutableMap.Builder maintains the order of the elements as inserted, so the map will have
+    // whatever ordering the graph's nodes do, so ImmutableSortedMap is unnecessary even if the
     // input nodes are sorted.
-    ImmutableMap.Builder<N, GraphConnections<N>> nodeConnections = ImmutableMap.builder();
+    ImmutableMap.Builder<N, GraphConnections<N, Object>> nodeConnections = ImmutableMap.builder();
     for (N node : graph.nodes()) {
       nodeConnections.put(node, connectionsOf(graph, node));
     }
     return nodeConnections.build();
   }
 
-  private static <N> GraphConnections<N> connectionsOf(Graph<N> graph, N node) {
+  private static <N> GraphConnections<N, Object> connectionsOf(Graph<N> graph, N node) {
     return graph.isDirected()
-        ? DirectedGraphConnections.ofImmutable(createAdjacencyMap(graph, node),
-            graph.predecessors(node).size(), graph.successors(node).size())
-        : UndirectedGraphConnections.ofImmutable(graph.adjacentNodes(node));
-  }
-
-  private static <N> ImmutableMap<N, Adjacency> createAdjacencyMap(Graph<N> graph, N node) {
-    Set<N> predecessors = graph.predecessors(node);
-    Set<N> successors = graph.successors(node);
-    ImmutableMap.Builder<N, Adjacency> nodeAdjacencies = ImmutableMap.builder();
-    for (N adjacentNode : graph.adjacentNodes(node)) {
-      nodeAdjacencies.put(adjacentNode,
-          getAdjacency(predecessors.contains(adjacentNode), successors.contains(adjacentNode)));
-    }
-    return nodeAdjacencies.build();
-  }
-
-  private static Adjacency getAdjacency(boolean isPredecessor, boolean isSuccesor) {
-    if (isPredecessor && isSuccesor) {
-      return Adjacency.BOTH;
-    } else if (isPredecessor) {
-      return Adjacency.PRED;
-    } else if (isSuccesor) {
-      return Adjacency.SUCC;
-    } else {
-      throw new IllegalStateException();
-    }
+        ? DirectedGraphConnections.ofImmutable(
+            graph.predecessors(node),
+            Maps.asMap(graph.successors(node), Functions.constant(DUMMY_EDGE_VALUE)))
+        : UndirectedGraphConnections.ofImmutable(
+            Maps.asMap(graph.adjacentNodes(node), Functions.constant(DUMMY_EDGE_VALUE)));
   }
 }
