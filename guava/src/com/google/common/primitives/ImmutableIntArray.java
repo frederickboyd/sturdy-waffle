@@ -25,11 +25,11 @@ import java.io.Serializable;
 import java.util.AbstractList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.function.IntConsumer;
 import java.util.List;
 import java.util.RandomAccess;
 import java.util.Spliterator;
 import java.util.Spliterators;
+import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nullable;
@@ -71,7 +71,7 @@ import javax.annotation.Nullable;
  *   <li>Improved memory compactness and locality.
  *   <li>Can be queried without allocating garbage.
  *   <li>Access to {@code IntStream} features (like {@link IntStream#sum}) using {@code stream()}
- *       instead of the awkward {@code stream().mapToInt(i -> i)}.
+ *       instead of the awkward {@code stream().mapToInt(v -> v)}.
  * </ul>
  *
  * <p>Disadvantages compared to {@code ImmutableList<Integer>}:
@@ -81,9 +81,6 @@ import javax.annotation.Nullable;
  *       {@code List} (though the most common utilities do have replacements here, and there is a
  *       lazy {@link #asList} view).
  * </ul>
- *
- * <p><b>Note:</b> this class will be forked into {@code ImmutableLongArray} and {@code
- * ImmutableDoubleArray} once it stabilizes.
  *
  * @since 22.0
  */
@@ -130,7 +127,7 @@ public final class ImmutableIntArray implements Serializable {
   // TODO(kevinb): go up to 11?
 
   /** Returns an immutable array containing the given values, in order. */
-  // Use (first, rest) so that `of(anIntArray)` won't compile (they should use copyOf), which is
+  // Use (first, rest) so that `of(someIntArray)` won't compile (they should use copyOf), which is
   // okay since we have to copy the just-created array anyway.
   public static ImmutableIntArray of(int first, int... rest) {
     int[] array = new int[rest.length + 1];
@@ -284,7 +281,7 @@ public final class ImmutableIntArray implements Serializable {
     }
 
     private void ensureRoomFor(int numberToAdd) {
-      int newCount = count + numberToAdd;
+      int newCount = count + numberToAdd; // TODO(kevinb): check overflow now?
       if (newCount > array.length) {
         int[] newArray = new int[expandedCapacity(array.length, newCount)];
         System.arraycopy(array, 0, newArray, 0, count);
